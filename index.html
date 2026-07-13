@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Bitácora de Misiones</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B2430">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#1B2430;
+    --panel:#232E3D;
+    --panel-alt:#2A3648;
+    --gold:#C9A227;
+    --gold-bright:#E9CE72;
+    --teal:#4FA98C;
+    --text:#E8E2D0;
+    --text-muted:#8B94A3;
+    --danger:#B5533C;
+    --line: rgba(201,162,39,0.22);
+    --shadow: 0 12px 32px rgba(0,0,0,0.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background: radial-gradient(ellipse at top, #202b3a 0%, var(--bg) 55%, #141b24 100%);
+    color:var(--text);
+    font-family:'Inter', system-ui, sans-serif;
+    min-height:100vh;
+    padding: 28px 16px 60px;
+    -webkit-tap-highlight-color: transparent;
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    position: relative;
+  }
+  body.has-bg::before{
+    content:"";
+    position:fixed; inset:0;
+    background: linear-gradient(180deg, rgba(15,20,28,0.72), rgba(15,20,28,0.82));
+    z-index:0;
+    pointer-events:none;
+  }
+  body.has-bg .wrap{ position:relative; z-index:1; }
+  .wrap{ max-width:600px; margin:0 auto; }
+
+  /* Header ledger */
+  .ledger-header{
+    background: linear-gradient(180deg, var(--panel-alt), var(--panel));
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:22px 22px 20px;
+    box-shadow: var(--shadow);
+    position:relative;
+    overflow:hidden;
+  }
+  .ledger-header::before{
+    content:"";
+    position:absolute; inset:0;
+    background: repeating-linear-gradient(180deg, transparent 0 27px, rgba(255,255,255,0.02) 27px 28px);
+    pointer-events:none;
+  }
+  .title-row{ display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+  h1{
+    font-family:'Fraunces', serif;
+    font-size:1.5rem;
+    font-weight:700;
+    margin:0;
+    letter-spacing:0.2px;
+    color:var(--gold-bright);
+  }
+  .level-badge{
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    font-size:0.85rem;
+    color:var(--bg);
+    background: var(--gold);
+    padding:5px 12px;
+    border-radius:999px;
+    white-space:nowrap;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+  }
+  .header-actions{ display:flex; align-items:center; gap:8px; }
+  .gear-btn{
+    width:30px; height:30px;
+    border-radius:50%;
+    border:1px solid var(--line);
+    background: rgba(0,0,0,0.25);
+    color: var(--text-muted);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition: color 0.15s, transform 0.4s, border-color 0.15s;
+    flex-shrink:0;
+  }
+  .gear-btn svg{ width:16px; height:16px; }
+  .gear-btn:hover{ color: var(--gold-bright); border-color: var(--gold); transform: rotate(35deg); }
+  .xp-row{ margin-top:16px; }
+  .xp-label{
+    display:flex; justify-content:space-between;
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.72rem;
+    color:var(--text-muted);
+    margin-bottom:6px;
+    letter-spacing:0.03em;
+  }
+  .xp-track{
+    height:14px;
+    border-radius:8px;
+    background: rgba(0,0,0,0.35);
+    border:1px solid var(--line);
+    overflow:hidden;
+    position:relative;
+  }
+  .xp-fill{
+    height:100%;
+    background: linear-gradient(90deg, #7a5f16, var(--gold), var(--gold-bright));
+    border-radius:8px 0 0 8px;
+    transition: width 0.6s cubic-bezier(.2,.8,.2,1);
+    position:relative;
+  }
+  .xp-fill::after{
+    content:"";
+    position:absolute; inset:0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.35), transparent);
+    width:40%;
+    animation: shine 2.6s ease-in-out infinite;
+  }
+  @keyframes shine{
+    0%{ transform:translateX(-100%); }
+    100%{ transform:translateX(250%); }
+  }
+  .streak{
+    margin-top:10px;
+    font-size:0.78rem;
+    color:var(--text-muted);
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  /* Add form */
+  .add-card{
+    margin-top:18px;
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:16px;
+    box-shadow: var(--shadow);
+  }
+  .add-row{ display:flex; gap:8px; }
+  input[type=text]{
+    flex:1;
+    background: rgba(0,0,0,0.28);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:11px 12px;
+    border-radius:9px;
+    font-size:0.95rem;
+    font-family:'Inter', sans-serif;
+  }
+  input[type=text]::placeholder{ color:#5f6b7c; }
+  input[type=text]:focus, select:focus{
+    outline:none;
+    border-color: var(--gold);
+  }
+  .options-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top:12px; gap:10px; flex-wrap:wrap;
+  }
+  select{
+    background: rgba(0,0,0,0.28);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:9px 10px;
+    border-radius:9px;
+    font-size:0.85rem;
+    font-family:'Inter', sans-serif;
+  }
+  .toggle{
+    display:flex; align-items:center; gap:7px;
+    font-size:0.82rem; color:var(--text-muted); cursor:pointer;
+    user-select:none;
+  }
+  .toggle input{ accent-color: var(--gold); width:16px; height:16px; }
+  button.add-btn{
+    background: var(--gold);
+    color:#1B2430;
+    border:none;
+    padding:9px 18px;
+    border-radius:9px;
+    font-weight:600;
+    font-size:0.85rem;
+    cursor:pointer;
+    transition: filter 0.15s;
+  }
+  button.add-btn:hover{ filter:brightness(1.1); }
+  button.add-btn:active{ filter:brightness(0.9); }
+
+  /* Sections */
+  .section{ margin-top:26px; }
+  .section-head{
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:10px;
+  }
+  .section-head h2{
+    font-family:'Fraunces', serif;
+    font-size:1.02rem;
+    font-weight:600;
+    color:var(--gold-bright);
+    margin:0;
+  }
+  .section-head .rule{
+    flex:1; height:1px;
+    background: var(--line);
+  }
+  .empty-note{
+    color:var(--text-muted);
+    font-size:0.85rem;
+    font-style:italic;
+    padding:10px 4px;
+  }
+
+  .task{
+    display:flex; align-items:center; gap:12px;
+    background: var(--panel);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:13px 14px;
+    margin-bottom:9px;
+    transition: transform 0.15s, opacity 0.3s, background 0.3s;
+  }
+  .task.done{
+    background: rgba(79,169,140,0.08);
+    border-color: rgba(79,169,140,0.35);
+  }
+  .stamp{
+    width:26px; height:26px;
+    border-radius:50%;
+    border:2px solid var(--gold);
+    flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    color: transparent;
+    transition: all 0.2s;
+    position:relative;
+  }
+  .task.done .stamp{
+    background: var(--teal);
+    border-color: var(--teal);
+    color:#0f1720;
+  }
+  .stamp svg{ width:14px; height:14px; }
+  .task-body{ flex:1; min-width:0; }
+  .task-text{
+    font-size:0.95rem;
+    color:var(--text);
+    word-break: break-word;
+  }
+  .task.done .task-text{
+    text-decoration: line-through;
+    color: var(--text-muted);
+  }
+  .task-meta{
+    display:flex; gap:8px; align-items:center;
+    margin-top:4px;
+  }
+  .diff-badge{
+    font-family:'JetBrains Mono', monospace;
+    font-size:0.65rem;
+    letter-spacing:0.03em;
+    padding:2px 7px;
+    border-radius:999px;
+    text-transform:uppercase;
+  }
+  .diff-facil{ background: rgba(79,169,140,0.18); color: var(--teal); }
+  .diff-media{ background: rgba(201,162,39,0.2); color: var(--gold-bright); }
+  .diff-dificil{ background: rgba(181,83,60,0.22); color:#e08267; }
+  .del-btn{
+    background:none; border:none; color:var(--text-muted);
+    cursor:pointer; font-size:1.1rem; padding:4px 6px;
+    flex-shrink:0; line-height:1;
+    transition: color 0.15s;
+  }
+  .del-btn:hover{ color: var(--danger); }
+
+  /* Floating XP toast */
+  .xp-toast{
+    position:fixed;
+    left:50%; top:18%;
+    transform: translate(-50%, 0) scale(0.9);
+    background: var(--gold);
+    color:#1B2430;
+    font-family:'JetBrains Mono', monospace;
+    font-weight:700;
+    padding:9px 18px;
+    border-radius:999px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+    opacity:0;
+    pointer-events:none;
+    z-index:50;
+    transition: all 0.5s cubic-bezier(.2,.9,.3,1.3);
+  }
+  .xp-toast.show{
+    opacity:1;
+    transform: translate(-50%, -30px) scale(1);
+  }
+
+  /* Level up modal */
+  .overlay{
+    position:fixed; inset:0;
+    background: rgba(10,14,20,0.7);
+    display:flex; align-items:center; justify-content:center;
+    z-index:100;
+    opacity:0; pointer-events:none;
+    transition: opacity 0.3s;
+  }
+  .overlay.show{ opacity:1; pointer-events:auto; }
+  .levelup-card{
+    background: linear-gradient(180deg, var(--panel-alt), var(--panel));
+    border:1px solid var(--gold);
+    border-radius:16px;
+    padding:32px 28px;
+    text-align:center;
+    max-width:320px;
+    transform: scale(0.7);
+    transition: transform 0.4s cubic-bezier(.2,.9,.2,1.4);
+    box-shadow: 0 0 60px rgba(201,162,39,0.25);
+  }
+  .overlay.show .levelup-card{ transform: scale(1); }
+  .levelup-seal{
+    width:74px; height:74px;
+    margin:0 auto 14px;
+    border-radius:50%;
+    background: radial-gradient(circle at 35% 30%, var(--gold-bright), var(--gold) 60%, #8a6c14);
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:1.6rem;
+    color:#1B2430;
+    box-shadow: 0 0 0 6px rgba(201,162,39,0.15);
+  }
+  .levelup-card h3{
+    font-family:'Fraunces', serif;
+    color:var(--gold-bright);
+    margin:0 0 6px;
+    font-size:1.3rem;
+  }
+  .levelup-card p{
+    color:var(--text-muted);
+    font-size:0.85rem;
+    margin:0 0 18px;
+  }
+  .levelup-close{
+    background: var(--gold);
+    color:#1B2430;
+    border:none;
+    padding:9px 22px;
+    border-radius:9px;
+    font-weight:600;
+    cursor:pointer;
+  }
+
+  .settings-card{
+    background: linear-gradient(180deg, var(--panel-alt), var(--panel));
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:26px 24px;
+    max-width:360px;
+    width:88%;
+    text-align:center;
+    transform: scale(0.85);
+    opacity:0;
+    transition: transform 0.35s cubic-bezier(.2,.9,.2,1.3), opacity 0.3s;
+  }
+  .overlay.show .settings-card{ transform: scale(1); opacity:1; }
+  .settings-card h3{
+    font-family:'Fraunces', serif;
+    color:var(--gold-bright);
+    margin:0 0 6px;
+    font-size:1.2rem;
+  }
+  .settings-card p{
+    color:var(--text-muted);
+    font-size:0.82rem;
+    margin:0 0 16px;
+  }
+  .bg-preview{
+    height:110px;
+    border-radius:12px;
+    border:1px dashed var(--line);
+    background-size:cover;
+    background-position:center;
+    display:flex; align-items:center; justify-content:center;
+    color:var(--text-muted);
+    font-size:0.78rem;
+    margin-bottom:16px;
+    overflow:hidden;
+  }
+  .settings-actions{
+    display:flex; gap:10px; justify-content:center; flex-wrap:wrap;
+    margin-bottom:14px;
+  }
+  .bg-remove-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--text-muted);
+    padding:9px 16px;
+    border-radius:9px;
+    font-weight:600;
+    font-size:0.85rem;
+    cursor:pointer;
+    transition: color 0.15s, border-color 0.15s;
+  }
+  .bg-remove-btn:hover{ color:var(--danger); border-color: var(--danger); }
+  .settings-close{ width:100%; }
+
+  footer{
+    text-align:center;
+    color:var(--text-muted);
+    font-size:0.72rem;
+    margin-top:30px;
+    font-family:'JetBrains Mono', monospace;
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <div class="ledger-header">
+    <div class="title-row">
+      <h1>Bitácora de Misiones</h1>
+      <div class="header-actions">
+        <div class="level-badge" id="levelBadge">NIVEL 1</div>
+        <button class="gear-btn" id="settingsBtn" title="Fondo de pantalla" aria-label="Ajustes de fondo">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="xp-row">
+      <div class="xp-label">
+        <span id="xpText">0 / 100 EXP</span>
+        <span id="totalXpText">Total: 0</span>
+      </div>
+      <div class="xp-track"><div class="xp-fill" id="xpFill" style="width:0%"></div></div>
+    </div>
+    <div class="streak" id="streakText">Ninguna misión completada aún hoy.</div>
+  </div>
+
+  <div class="add-card">
+    <div class="add-row">
+      <input type="text" id="taskInput" placeholder="Escribe una nueva misión…" maxlength="120">
+      <button class="add-btn" id="addBtn">Añadir</button>
+    </div>
+    <div class="options-row">
+      <select id="diffSelect">
+        <option value="facil">Fácil · 10 EXP</option>
+        <option value="media" selected>Media · 25 EXP</option>
+        <option value="dificil">Difícil · 50 EXP</option>
+      </select>
+      <label class="toggle">
+        <input type="checkbox" id="recurringCheck" checked>
+        Se repite cada día
+      </label>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>Misiones diarias</h2><div class="rule"></div></div>
+    <div id="dailyList"></div>
+    <div class="empty-note" id="dailyEmpty">No hay misiones diarias todavía.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-head"><h2>Misiones únicas</h2><div class="rule"></div></div>
+    <div id="onceList"></div>
+    <div class="empty-note" id="onceEmpty">No hay misiones únicas pendientes.</div>
+  </div>
+
+  <footer>Tus datos se guardan solo en este dispositivo.</footer>
+</div>
+
+<div class="xp-toast" id="xpToast">+0 EXP</div>
+
+<div class="overlay" id="levelOverlay">
+  <div class="levelup-card">
+    <div class="levelup-seal" id="levelSeal">2</div>
+    <h3>¡Subiste de nivel!</h3>
+    <p>Tu constancia rinde frutos. Nuevas misiones te esperan.</p>
+    <button class="levelup-close" id="levelClose">Continuar</button>
+  </div>
+</div>
+
+<div class="overlay" id="settingsOverlay">
+  <div class="settings-card">
+    <h3>Fondo de pantalla</h3>
+    <p>Elegí una imagen de tu galería para personalizar la bitácora.</p>
+    <div class="bg-preview" id="bgPreview">
+      <span id="bgPreviewEmpty">Sin imagen elegida</span>
+    </div>
+    <input type="file" id="bgFileInput" accept="image/*" hidden>
+    <div class="settings-actions">
+      <button class="add-btn" id="bgChooseBtn">Elegir imagen</button>
+      <button class="bg-remove-btn" id="bgRemoveBtn">Quitar fondo</button>
+    </div>
+    <button class="levelup-close settings-close" id="settingsClose">Listo</button>
+  </div>
+</div>
+
+<script>
+const DIFF_XP = { facil: 10, media: 25, dificil: 50 };
+const DIFF_LABEL = { facil: 'Fácil', media: 'Media', dificil: 'Difícil' };
+
+let state = {
+  xp: 0,
+  level: 1,
+  totalXp: 0,
+  lastResetDate: null,
+  tasks: [],
+  background: null
+};
+
+// ---------- IndexedDB persistence ----------
+let db;
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('bitacoraMisionesDB', 1);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains('state')) d.createObjectStore('state');
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e);
+  });
+}
+function saveState(){
+  return new Promise((resolve) => {
+    const tx = db.transaction('state', 'readwrite');
+    tx.objectStore('state').put(JSON.parse(JSON.stringify(state)), 'app');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => resolve();
+  });
+}
+function loadState(){
+  return new Promise((resolve) => {
+    const tx = db.transaction('state', 'readonly');
+    const req = tx.objectStore('state').get('app');
+    req.onsuccess = () => resolve(req.result || null);
+    req.onerror = () => resolve(null);
+  });
+}
+
+function todayStr(){
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+
+function xpForLevel(level){
+  return 100 + (level - 1) * 50;
+}
+
+function uid(){
+  return Math.random().toString(36).slice(2, 10);
+}
+
+// ---------- Rendering ----------
+function render(){
+  const need = xpForLevel(state.level);
+  document.getElementById('levelBadge').textContent = 'NIVEL ' + state.level;
+  document.getElementById('xpText').textContent = state.xp + ' / ' + need + ' EXP';
+  document.getElementById('totalXpText').textContent = 'Total: ' + state.totalXp;
+  document.getElementById('xpFill').style.width = Math.min(100, (state.xp / need) * 100) + '%';
+
+  const completedToday = state.tasks.filter(t => t.done).length;
+  document.getElementById('streakText').textContent = completedToday > 0
+    ? completedToday + ' misión' + (completedToday === 1 ? '' : 'es') + ' completada' + (completedToday === 1 ? '' : 's') + ' hoy.'
+    : 'Ninguna misión completada aún hoy.';
+
+  const dailyList = document.getElementById('dailyList');
+  const onceList = document.getElementById('onceList');
+  dailyList.innerHTML = '';
+  onceList.innerHTML = '';
+
+  const dailies = state.tasks.filter(t => t.recurring);
+  const onces = state.tasks.filter(t => !t.recurring);
+
+  document.getElementById('dailyEmpty').style.display = dailies.length ? 'none' : 'block';
+  document.getElementById('onceEmpty').style.display = onces.length ? 'none' : 'block';
+
+  dailies.forEach(t => dailyList.appendChild(renderTask(t)));
+  onces.forEach(t => onceList.appendChild(renderTask(t)));
+}
+
+function renderTask(t){
+  const el = document.createElement('div');
+  el.className = 'task' + (t.done ? ' done' : '');
+  el.innerHTML = `
+    <div class="stamp" data-id="${t.id}">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+    </div>
+    <div class="task-body">
+      <div class="task-text">${escapeHtml(t.text)}</div>
+      <div class="task-meta">
+        <span class="diff-badge diff-${t.difficulty}">${DIFF_LABEL[t.difficulty]} · ${DIFF_XP[t.difficulty]} EXP</span>
+      </div>
+    </div>
+    <button class="del-btn" data-del="${t.id}" title="Eliminar">✕</button>
+  `;
+  el.querySelector('.stamp').addEventListener('click', () => toggleTask(t.id));
+  el.querySelector('.del-btn').addEventListener('click', () => deleteTask(t.id));
+  return el;
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+// ---------- Actions ----------
+function addTask(){
+  const input = document.getElementById('taskInput');
+  const text = input.value.trim();
+  if (!text) return;
+  const difficulty = document.getElementById('diffSelect').value;
+  const recurring = document.getElementById('recurringCheck').checked;
+  state.tasks.push({ id: uid(), text, difficulty, recurring, done: false });
+  input.value = '';
+  saveState();
+  render();
+}
+
+function toggleTask(id){
+  const t = state.tasks.find(x => x.id === id);
+  if (!t) return;
+  if (!t.done){
+    t.done = true;
+    const gained = DIFF_XP[t.difficulty];
+    grantXp(gained);
+    if (!t.recurring){
+      // one-off tasks: keep visible briefly, then remove
+      setTimeout(() => {
+        state.tasks = state.tasks.filter(x => x.id !== id);
+        saveState();
+        render();
+      }, 900);
+    }
+  } else {
+    // allow un-checking to correct mistakes (no xp removal to keep it simple/positive)
+    t.done = false;
+  }
+  saveState();
+  render();
+}
+
+function deleteTask(id){
+  state.tasks = state.tasks.filter(x => x.id !== id);
+  saveState();
+  render();
+}
+
+function grantXp(amount){
+  state.xp += amount;
+  state.totalXp += amount;
+  showXpToast(amount);
+  let leveled = false;
+  while (state.xp >= xpForLevel(state.level)){
+    state.xp -= xpForLevel(state.level);
+    state.level += 1;
+    leveled = true;
+  }
+  if (leveled) showLevelUp();
+}
+
+function showXpToast(amount){
+  const toast = document.getElementById('xpToast');
+  toast.textContent = '+' + amount + ' EXP';
+  toast.classList.remove('show');
+  void toast.offsetWidth;
+  toast.classList.add('show');
+  clearTimeout(showXpToast._t);
+  showXpToast._t = setTimeout(() => toast.classList.remove('show'), 1100);
+}
+
+function showLevelUp(){
+  document.getElementById('levelSeal').textContent = state.level;
+  document.getElementById('levelOverlay').classList.add('show');
+}
+
+// ---------- Background wallpaper ----------
+function applyBackground(){
+  if (state.background){
+    document.body.style.backgroundImage = `url("${state.background}")`;
+    document.body.classList.add('has-bg');
+    document.getElementById('bgPreview').style.backgroundImage = `url("${state.background}")`;
+    document.getElementById('bgPreviewEmpty').style.display = 'none';
+  } else {
+    document.body.style.backgroundImage = '';
+    document.body.classList.remove('has-bg');
+    document.getElementById('bgPreview').style.backgroundImage = '';
+    document.getElementById('bgPreviewEmpty').style.display = 'block';
+  }
+}
+
+function handleBackgroundFile(file){
+  if (!file || !file.type.startsWith('image/')) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    state.background = reader.result;
+    applyBackground();
+    saveState();
+  };
+  reader.readAsDataURL(file);
+}
+
+function removeBackground(){
+  state.background = null;
+  applyBackground();
+  saveState();
+}
+
+function resetDailyIfNeeded(){
+  const today = todayStr();
+  if (state.lastResetDate !== today){
+    state.tasks.forEach(t => { if (t.recurring) t.done = false; });
+    state.lastResetDate = today;
+  }
+}
+
+// ---------- Init ----------
+async function init(){
+  await openDB();
+  const saved = await loadState();
+  if (saved) state = saved;
+  resetDailyIfNeeded();
+  await saveState();
+  render();
+  applyBackground();
+
+  document.getElementById('addBtn').addEventListener('click', addTask);
+  document.getElementById('taskInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addTask();
+  });
+  document.getElementById('levelClose').addEventListener('click', () => {
+    document.getElementById('levelOverlay').classList.remove('show');
+  });
+
+  document.getElementById('settingsBtn').addEventListener('click', () => {
+    document.getElementById('settingsOverlay').classList.add('show');
+  });
+  document.getElementById('settingsClose').addEventListener('click', () => {
+    document.getElementById('settingsOverlay').classList.remove('show');
+  });
+  document.getElementById('bgChooseBtn').addEventListener('click', () => {
+    document.getElementById('bgFileInput').click();
+  });
+  document.getElementById('bgFileInput').addEventListener('change', (e) => {
+    handleBackgroundFile(e.target.files[0]);
+  });
+  document.getElementById('bgRemoveBtn').addEventListener('click', removeBackground);
+
+  if ('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+init();
+</script>
+</body>
+</html>
